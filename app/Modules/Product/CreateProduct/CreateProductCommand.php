@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Product\GetPricingSummary;
+namespace App\Modules\Product\CreateProduct;
 
-final readonly class GetPricingSummaryData
+final readonly class CreateProductCommand
 {
     public function __construct(
-        public int $id,
+        public string $sku,
         public string $price,
         public string $currency,
     ) {}

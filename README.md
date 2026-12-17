@@ -20,6 +20,17 @@ curl -H 'Accept: application/json' http://127.0.0.1:8000/api/products/1/pricing-
 
 Expected fresh seed response: `{"id":1,"price":"199.90","currency":"USD"}`.
 
+List products with `GET /api/products?page=1&per_page=15&sku=DEMO-001`. All three query parameters are optional. The list is ordered by ascending ID, with an optional exact SKU filter and 1–100 items per page. The JSON response includes `data` (product ID, SKU, decimal-string price, and currency) and `meta` (`current_page`, `per_page`, `total`, and `last_page`).
+
+| Endpoint | Success |
+| --- | --- |
+| `POST /api/products` | `201` with the product and its `Location` |
+| `GET /api/products/{productId}` | `200` with the product |
+| `PATCH /api/products/{productId}` | `200` with the updated product |
+| `DELETE /api/products/{productId}` | `204` with an empty body |
+
+Create a product with `{"sku":"DEMO-002","price":"12.50","currency":"USD"}`. A patch accepts any non-empty subset of these fields. Send prices as non-negative decimal strings with up to ten digits before the decimal point and up to two after it. The response formats prices with two decimal places. Duplicate SKUs return `409`, invalid fields return `422`, and missing products return `404`. Deletion permanently removes the product. Updates and deletes invalidate cached pricing.
+
 Compose starts PHP CLI dev server (4 workers), PostgreSQL 17, and Redis 7. Data persists in Docker named volumes. API binds only to 127.0.0.1; DB/Redis have no published ports. Local example credentials are not deployment secrets. Set API_PORT, LOCAL_UID/GID and DB credentials in .env as needed. Use `API_BASE_URL` for the concurrency script if API_PORT differs.
 
 Initial setup installs dependencies and generates composer.lock if absent, creates the local application key, migrates and seeds an example product. Commit the generated composer.lock before sharing or deploying. The supplied ZIP contains neither vendor nor composer.lock; dependency resolution happens on first setup. Re-running setup will not reset the DB or overwrite an existing APP_KEY. Changing DB credentials after creating the volume requires changing the actual DB role/password as well.
@@ -60,12 +71,12 @@ This invalidates the demo key, launches 16 HTTP requests, checks equivalent succ
 - docs/architecture.md, docs/conventions/php-laravel.md, docs/testing.md are the project-specific references.
 - .agents/skills/ holds task-specific workflows; name and description aid discovery.
 - app/Modules/Product/AGENTS.md routes only Product-specific instructions (module file paths are relative to that module).
-- Product/GetPricingSummary has a controller, query, typed DTO, focused reader interface and Eloquent adapter. The reader boundary allows isolated unit tests without mocking Eloquent internals.
+- Product slices use CQRS. See `Product/CreateProduct` for a command and its handler, and `Product/GetPricingSummary` for a query and its handler.
 - Try asking an agent to add a Product slice or change cache behavior and inspect the documents it loads and the files it edits. Do not give it irrelevant modules to fix.
 
 ## Limitations
 
-The sample endpoint is publicly accessible on the local-only dev server and is not a production auth example. There is no price write endpoint; reads may stay stale for 300 seconds. Lock lease and wait are illustrative and must be tuned for the real query duration. Cross-process contention depends on Redis availability and lease duration. PHPStan level 6 covers application code; the verification commands operate inside Docker. No frontend assets or Node.js are necessary.
+The sample endpoints are publicly accessible on the local-only dev server. Direct database changes can leave pricing reads stale for up to 300 seconds. Lock lease and wait are illustrative and must be tuned for read and write duration. Cross-process contention depends on Redis availability and lease duration. PHPStan level 6 covers application code; the verification commands operate inside Docker. No frontend assets or Node.js are necessary.
 
 Source skeleton: https://github.com/laravel/laravel/tree/12.x (MIT), snapshot e90c74ca717e9082d7463a2db50814fe565a3e44.
 

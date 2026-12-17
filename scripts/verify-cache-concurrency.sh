@@ -6,7 +6,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 # Only use on the isolated local demo stack. Clear exactly the demo key.
-docker compose exec -T api php artisan tinker --execute='app(\Illuminate\Contracts\Cache\Repository::class)->forget(\App\Modules\Product\GetPricingSummary\GetPricingSummaryQuery::cacheKey(1));'
+docker compose exec -T -e XDG_CONFIG_HOME=/tmp api php artisan tinker --execute='app(\Illuminate\Contracts\Cache\Repository::class)->forget(\App\Modules\Product\PricingSummaryCache::key(1));'
 count() {
     docker compose exec -T api sh -c 'if [ -f storage/logs/laravel.log ]; then grep -Fc "Fetching product pricing." storage/logs/laravel.log || true; else echo 0; fi' | tr -d '\r'
 }
